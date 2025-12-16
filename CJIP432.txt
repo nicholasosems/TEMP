@@ -1,0 +1,2070 @@
+CSS REPORT INTERFACES AND CODES
+
+CJIP432 432-CC01-001 Annual DRO CS Payment Distribution - REPORT
+RELATED INTERFACES AND CODES 
+
+
+DROTC_uiCssReportsMenuInterface
+<Begin code>
+a!localVariables(
+  
+  local!buttonSelected: "adhoc",
+  local!navFolder,
+  local!printView: false,
+  local!reportArray: rule!droCSOReportsMenuInputArrayExpressionRule(),
+
+  
+  local!selectedReport: null,
+  local!toggleICDTF: null,
+  local!reportIndex: a!refreshVariable(
+    value: if(
+      rule!APN_isBlank(local!selectedReport),
+      null,
+      wherecontains(
+              local!selectedReport,
+              a!forEach(
+                items: local!reportArray.value,
+                expression: tointeger(fv!item)
+              )
+            )
+      ),
+    refreshOnReferencedVarChange: true
+  ),  
+  if(false,
+    {
+      a!richTextDisplayField(
+        labelPosition: "COLLAPSED",
+        value: {
+          a!richTextItem(
+            text: "Children Turning 18 in 30/60/90 Days",
+            size: "MEDIUM_PLUS",
+            color: "ACCENT",
+            style: "STRONG"
+          )
+        }
+      ),
+      rule!DROTC_uiCssChildTurn18Report()
+    },
+    {
+      if(
+        local!printView,
+        {},
+        {
+
+          a!buttonArrayLayout(
+            buttons: {
+              a!buttonWidget_23r3(
+                label: "Ad-hoc Reports",
+                style: if(local!buttonSelected="adhoc","PRIMARY","NORMAL"),
+                submit: false,
+                value: "adhoc",
+                saveInto: local!buttonSelected,
+                showWhen: rule!droSYSRuleCheckGroupMembership(groups:{cons!DROCSS_GROUP_SYSTEM_GLOBAL_ENTRY, cons!DROCSS_GROUP_SYSTEM_GLOBAL_VIEWERS})
+              ),
+              a!buttonWidget_23r3(
+                label: "Historical Daily Reports",
+                style: if(local!buttonSelected="historical","PRIMARY","NORMAL"),
+                submit: false,
+                value: "historical",
+                saveInto: local!buttonSelected,
+                showWhen: rule!droSYSRuleCheckGroupMembership(groups:{cons!DRO_SYS_GRP_CSO_FINANCIAL_ENTRY})
+              ),
+              a!buttonWidget_23r3(
+                label: "ICD Process History",
+                style: if(local!buttonSelected="icd","PRIMARY","NORMAL"),
+                submit: false,
+                value: "icd",
+                saveInto: {
+                  local!buttonSelected,
+                  a!save(local!toggleICDTF, true)
+                },
+                showWhen: rule!droSYSRuleCheckGroupMembership(groups:{cons!DRO_SYS_GRP_CSO_FINANCIAL_ENTRY})
+              ),
+              a!buttonWidget_23r3(
+                label: "Payment History",
+                style: if(local!buttonSelected="payhist","PRIMARY","NORMAL"),
+                submit: false,
+                value: "payHist",
+                saveInto: local!buttonSelected,
+
+                showWhen: rule!droSYSRuleCheckGroupMembership(groups:{cons!DRO_SYS_GRP_CSO_FINANCIAL_ENTRY})
+              ),
+              a!buttonWidget_23r3(
+                label: "Customer Service",
+                style: if(local!buttonSelected="customServ","PRIMARY","NORMAL"),
+                submit: false,
+                value: "customServ",
+                saveInto: local!buttonSelected,
+
+                showWhen: rule!droSYSRuleCheckGroupMembership(groups:{cons!DRO_SYS_GRP_CSO_FINANCIAL_ENTRY})
+              ),
+            },
+            align: "START"
+          )
+        }
+      ),
+
+      if(
+        local!buttonSelected="adhoc", 
+        {
+
+          if(
+            local!printView,
+            {
+              a!linkField(
+                label: "",
+                links: {
+                  a!dynamicLink(
+                    label: "<< Return to full menu",
+                    value: false,
+                    saveInto: local!printView
+                  )
+                }
+              )
+
+            },
+            {
+              rule!droSYSReportsMenu(
+                reports: local!reportArray,
+                dept: "CSO",
+                selectedReportIndex: local!selectedReport,
+                icdToggleTF: local!toggleICDTF
+              ),
+              if(
+                and(
+                  not(rule!APN_isBlank(local!reportIndex)),
+                  or(
+                    not(isnull(local!selectedReport)),
+                    not(isnull(local!toggleICDTF))
+                  )
+                ),
+                {
+                  a!linkField(
+                    label: "",
+                    links: {
+                      a!dynamicLink(
+                        label: "Switch to clean print view >>",
+                        value: true,
+                        saveInto: local!printView
+                      )
+                    }
+                  )
+                },
+                {}
+              )
+            }
+
+          ),
+
+
+          if(
+            and(
+              not(rule!APN_isBlank(local!reportIndex)),              
+              or(
+                not(rule!APN_isBlank(local!selectedReport)),
+                not(rule!APN_isBlank(local!toggleICDTF))
+              )
+            ),
+            {
+
+              a!richTextDisplayField(
+                value: a!richTextHeader(
+                  text: index(local!reportArray.label,local!reportIndex,null),
+                  size: "LARGE"
+                )
+              ),
+
+              if(
+                local!toggleICDTF,
+                {
+                  {
+                  },
+                },
+                fn!choose(
+                  local!reportIndex,        
+                  rule!droCSODailyCashierReport(viewAsFormTF: false),
+                  rule!droCSOChildSupportDailyPostingRegisterBalancingClosingRptInterface(),
+                  rule!droCSOChildrenTurning18in306090DaysRptInterface(),
+                  rule!droCSOWeeklyDROCSPaymentDistributionRptInterface(),
+                  rule!droCSOCSPaymentsSummedbyTypeRptInterface(),
+                  rule!droCSOFeePaymentsSummedbyTypeRptInterface(),
+                  rule!droCSOCSAccountsChangesToFromOAGRptInterface(),
+                  rule!droCSOFeeCollectionbyCodeRptInterface(),
+                  rule!droCSOEventStatsRptInterface(),
+                  rule!droCSOMonthlyCSStatsforPaymentsRptInterface(),
+                  rule!droCSOAcctsFlaggedToNotAcceptPaymentsByChkRptInterface()
+                )
+              )
+
+            },
+            {}
+          )
+        },  
+        {}
+      ),
+
+      if(
+        local!buttonSelected="historical",
+        {
+          a!documentAndFolderBrowserFieldColumns(
+            label: "",
+            rootFolder: cons!DRO_CSO_DAILY_REPORT_FILES_FOLDER,
+            navigationValue: local!navFolder,
+            navigationSaveInto: local!navFolder,
+            height: "MEDIUM"
+          )
+        },
+        {}
+      ),
+
+      if(
+        local!buttonSelected="icd",
+        {
+          rule!droCSOICDPastReportsInterface()
+        },
+        {}
+      ),
+      if(
+        local!buttonSelected="payHist",
+        {
+          rule!droCSOPaymentFileFolderBrowserSection(navFolder: local!navFolder)
+        },
+        {}
+      ),
+      if(
+        local!buttonSelected = "customServ",
+        {
+          rule!DROTC_uiCssChildTurn18Report()
+        },
+        {}
+      )
+    }
+  )
+)
+<end code>
+
+droSYSReportsMenu
+<Begin code>
+load(
+  local!reportToDisplay,
+  local!filterToggle: 1,
+  local!icdToggle:false,
+  local!values: tointeger(
+    /*ri!reports.value*/
+    ri!reports.value
+  ),
+  with(
+    local!selectedIndex: if(
+      isnull(
+        ri!selectedReportIndex
+        /*local!reportToDisplay*/
+      ),
+      null,
+      wherecontains(
+        tointeger(
+          ri!selectedReportIndex
+          /*local!reportToDisplay*/
+        ),
+        local!values
+      )
+    ),
+    {
+      a!columnsLayout(
+        columns: {
+          a!columnLayout(
+            contents: {
+              a!richTextDisplayField(
+                value: a!richTextItem(
+                  text: "Switch to " & if(
+                    local!filterToggle = 0,
+                    "Dropdown",
+                    "Search Field"
+                  ),
+                  link: a!dynamicLink(
+                    value: if(
+                      local!filterToggle = 0,
+                      1,
+                      0
+                    ),
+                    saveInto: {
+                      local!filterToggle,
+                      a!save(
+                        ri!selectedReportIndex,
+                        /*local!reportToDisplay,*/
+                        null
+                      )
+                    }
+                  )
+                )
+              )
+              /*,*/
+              /*if(ri!dept="CSO",*/
+/**/
+                /*a!richTextDisplayField(*/
+                  /*value:  {*/
+                    /*a!richTextItem(*/
+                      /*text:  "View ICD Process History",*/
+                      /*style: if(local!icdToggle,"PRIMARY","SECONDARY"),*/
+                      /*link: a!dynamicLink(                  value: true,*/
+                      /*saveInto: {*/
+                        /*ri!icdToggleTF,*/
+                        /*a!save(ri!selectedReportIndex, null)*/
+                        /*a!save(local!reportToDisplay, null)*/
+/**/
+                      /*}),*/
+                      /*size: "STANDARD"*/
+                    /*)*/
+                  /*},*/
+                  /*showWhen: isusermemberofgroups(loggedInUser(),{cons!DRO_GRP_CSO_ALL_MANAGERS,cons!DRO_GRP_CSO_FINANCIAL, cons!DRO_GRP_SYS_ADMIN, cons!DRO_GRP_SYS_DESIGNERS})*/
+                /*),*/
+                /*{}*/
+              /*)*/
+            }
+          )
+        }
+      ),
+      a!columnsLayout(
+        columns: {
+          a!columnLayout(
+            contents: {
+              if(
+                local!filterToggle = 0,
+                a!pickerFieldCustom(
+                  placeholder: "Enter a Report to Display",
+                  maxSelections: 1,
+                  suggestFunction: rule!droCSOMenuCustomPickerFilter(
+                    filter: _,
+                    labels: index(
+                      ri!reports.label,
+                      wherecontains(
+                        true,
+                        a!forEach(
+                          items: ri!reports.display,
+                          expression: toboolean(
+                            fv!item
+                          )
+                        )
+                      )
+                    ),
+                    identifiers: index(
+                      ri!reports.value,
+                      wherecontains(
+                        true,
+                        a!forEach(
+                          items: ri!reports.display,
+                          expression: toboolean(
+                            fv!item
+                          )
+                        )
+                      )
+                    )
+                  ),
+                  selectedLabels: a!forEach(
+                    items: ri!selectedReportIndex,
+                    /*local!reportToDisplay,*/
+                    expression: index(
+                      ri!reports.label,
+                      local!selectedIndex
+                    )
+                  ),
+                  value: ri!selectedReportIndex,
+                  /*local!reportToDisplay,*/
+                  saveInto: {
+                    ri!selectedReportIndex,
+                    a!save(ri!icdToggleTF,false)}
+                    /*local!reportToDisplay,*/
+                  /*a!save(local!icdToggle,false)}*/
+                ),
+                a!dropdownField_20r2(
+                  placeholderLabel: "--- Select Report to Display ---",
+                  choiceLabels: {
+                    index(
+                      ri!reports.label,
+                      wherecontains(
+                        true,
+                        a!forEach(
+                          items: ri!reports.display,
+                          expression: toboolean(
+                            fv!item
+                          )
+                        )
+                      )
+                    )
+                  },
+                  choiceValues: {
+                    index(
+                      ri!reports.value,
+                      wherecontains(
+                        true,
+                        a!forEach(
+                          items: ri!reports.display,
+                          expression: toboolean(
+                            fv!item
+                          )
+                        )
+                      )
+                    )
+                  },
+                  value: tointeger(
+                    ri!selectedReportIndex
+                    /*local!reportToDisplay*/
+                  ),
+                  saveInto: {
+                    ri!selectedReportIndex,
+                    a!save(ri!icdToggleTF,false)
+                    /*local!reportToDisplay,*/
+                    /*a!save(local!icdToggle,false)*/
+                  }
+                )
+              )
+            },
+            width: "MEDIUM"
+          ),
+         
+          
+        }
+      )
+      /*,*/
+      /*if(*/
+        /*or(*/
+          /*isnull(*/
+            /*local!selectedIndex*/
+          /*),*/
+          /*rule!APN_isEmpty(*/
+            /*local!selectedIndex*/
+          /*)*/
+        /*),*/
+        /*{},*/
+        /*{*/
+          /*a!richTextDisplayField(*/
+            /*value: a!richTextHeader(*/
+              /*text: ri!reports[local!selectedIndex].label,*/
+              /*size: "LARGE"*/
+            /*)*/
+          /*),*/
+          /*ri!reports[local!selectedIndex].interface*/
+        /*}*/
+      /*),*/
+      /*if(*/
+        /*local!icdToggle=true,*/
+        /*{*/
+          /*a!richTextDisplayField(*/
+            /*value: a!richTextHeader(*/
+              /*text: "DRO CSO ICD Process History",*/
+              /*size: "LARGE"*/
+            /*)*/
+          /*),*/
+          /*rule!droCSOICDPastReportsInterface()*/
+        /*},*/
+        /*{}*/
+      /*)*/
+    }
+  )
+)
+<end code>
+
+droCSOWeeklyDROCSPaymentDistributionRptInterface
+<Begin code>
+load(
+  local!fields: {
+    cons!DRO_CSO_TABLE_FIELD_ENFORCEMENT_AGENCY,
+    cons!DRO_CSO_TABLE_FIELD_ACCOUNT_STATUS,
+    cons!DRO_CSO_TABLE_FIELD_ACCOUNTS_PAID_FEE,
+    cons!DRO_CSO_TABLE_FIELD_NUMBER_OF_ACCOUNTS_CS,
+    cons!DRO_CSO_TABLE_FIELD_AMOUNT_PAID_CS,
+    cons!DRO_CSO_TABLE_FIELD_ACCOUNTS_PAID_CS,
+    cons!DRO_CSO_TABLE_FIELD_NUMBER_OF_ACCOUNTS_FEE,
+    cons!DRO_CSO_TABLE_FIELD_AMOUNT_PAID_FEE,
+    cons!DRO_CSO_TABLE_FIELD_NUMBER_OF_PAYMENTS_FEE,
+    cons!DRO_CSO_TABLE_FIELD_NUMBER_OF_PAYMENTS_CS
+  },
+  rule!droCSOVariationFiveRptInterface(
+    fields: local!fields,
+    reportName: cons!DRO_CSO_RPT_NAME_012_WEEKLY_DRO_CS_PAYMENT_DISTRIBUTION,
+    dateAfterTF: true,
+    dateBeforeTF: true
+  )
+)
+<end code>
+
+droCSOVariationFiveRptInterface
+<Begin code>
+load(
+  local!dateAfterTS,
+  local!dateBeforeTS,
+  local!year: null,
+  local!month: null,
+  local!dateOnTS,
+  local!searchTF: false,
+  local!uniqueFilter1,
+  local!data: {},
+  {
+    if(
+      rule!APN_isEmpty(
+        local!data
+      ),
+      rule!droCSOSearchFieldsGenerationInterfaceSection(
+        data: local!data,
+        reportName: ri!reportName,
+        uniqueFilter1: local!uniqueFilter1,
+        allFilter1: ri!allFilter1,
+        dateBeforeTS: local!dateBeforeTS,
+        dateAfterTS: local!dateAfterTS,
+        year: local!year,
+        month: local!month,
+        dateOnTS: local!dateOnTS,
+        fields: ri!fields,
+        /*fieldIsNotNull: ri!queryFieldIsNotNull,*/
+        periodField: ri!periodField,
+        dateAfterTF: ri!dateAfterTF,
+        dateBeforeTF: ri!dateBeforeTF,
+        dateOnTF: ri!dateOnTF,
+        dateRangeLimit: if(
+          isnull(
+            ri!dateRangeLimit
+          ),
+          cons!DRO_FCS_MAX_SEARCH_PERIOD_VALUE,
+          ri!dateRangeLimit
+        ),
+        searchTF: local!searchTF,
+        paymentForm: ri!queryPaymentForm,
+        isNegative: ri!queryFieldIsNegative,
+        isNotNull: ri!queryFieldIsNotNull,
+        isNull: ri!queryFieldIsNull,
+        paymentFormCodeStartsWith: ri!queryPaymentFormCodeStartsWith,
+        paymentFormCodeEndsWith: ri!queryPaymentFormCodeEndsWith,
+        deptCaseStatusCode: ri!queryDeptCaseStatusCode,
+        caseTypeCodeBeginsWith: ri!queryCaseTypeCodeBeginsWith
+      ),
+      if(
+        ri!reportName = cons!DRO_CSO_RPT_NAME_012_WEEKLY_DRO_CS_PAYMENT_DISTRIBUTION,
+        rule!droCSOReport012GridSection(
+          data: local!data,
+          dateAfterTS: local!dateAfterTS,
+          dateBeforeTS: local!dateBeforeTS,
+          documentName: ri!reportName,
+          searchTF: local!searchTF
+        ),
+        ri!reportName = cons!DRO_CSO_RPT_NAME_026_MONTHLY_DRO_CS_STATS_FOR_PAYMENTS,
+        rule!droCSOReport026GridSection(
+          data: local!data,
+          documentName: ri!reportName,
+          searchTF: local!searchTF,
+          year: local!year,
+          month: local!month,
+          dateOnTS: local!dateOnTS
+        ),
+        ri!reportName = cons!DRO_CSO_RPT_NAME_040_DAILY_CS_POSTING_REGISTER,
+        rule!droCSOReport026GridSection(
+          data: local!data,
+          documentName: ri!reportName,
+          searchTF: local!searchTF,
+          year: local!year,
+          month: local!month,
+          dateOnTS: local!dateOnTS
+        ),
+        rule!droCSOVariationTwoRptInterface(
+          data: local!data,
+          uniqueFilter1: local!uniqueFilter1,
+          periodBasedTF: true,
+          fields: ri!fields,
+          reportName: ri!reportName,
+          periodField: ri!periodField,
+          dateAfterTS: local!dateAfterTS,
+          dateBeforeTS: local!dateBeforeTS,
+          dateOnTS: local!dateOnTS,
+          year: local!year,
+          month: local!month,
+          searchTF: local!searchTF,
+          whereCustom: ri!whereCustom,
+          selectCustom: ri!selectCustom,
+          groupCustom: ri!groupCustom,
+          orderCustom: ri!orderCustom,
+          allFilter1: if(
+            rule!APN_isEmpty(
+              local!data
+            ),
+            null,
+            eval(
+              "local!data." & ri!allFilter1
+            )
+          ),
+          labelFilters1: ri!labelFilters1,
+          selectedFilter1Header: ri!selectedFilter1Header,
+          selectedFilter1Field: ri!allFilter1,
+          accountPaidFeeOrder: ri!accountPaidFeeOrder,
+          accountsPaidCSOrder: ri!accountsPaidCSOrder,
+          accountStatusOrder: ri!accountStatusOrder,
+          activityCommentOrder: ri!activityCommentOrder,
+          activityCountOrder: ri!activityCountOrder,
+          activityDateOrder: ri!activityDateOrder,
+          activityMthOrder: ri!activityMthOrder,
+          activityYrOrder: ri!activityYrOrder,
+          amountPaidCSOrder: ri!amountPaidCSOrder,
+          amountPaidFeeOrder: ri!amountPaidFeeOrder,
+          batchNoOrder: ri!batchNoOrder,
+          birthDateTSOrder: ri!birthDateTSOrder,
+          canPayByCheckTSOrder: ri!canPayByCheckTSOrder,
+          caseActivityResultCodeOrder: ri!caseActivityResultCodeOrder,
+          caseActivityResultDescOrder: ri!caseActivityResultDescOrder,
+          caseIdOrder: ri!caseIdOrder,
+          caseStatusCodeOrder: ri!caseStatusCodeOrder,
+          caseTypeCodeOrder: ri!caseTypeCodeOrder,
+          causeNumOrder: ri!causeNumOrder,
+          checkPrtNoOrder: ri!checkPrtNoOrder,
+          childCustodialTypeCodeOrder: ri!childCustodialTypeCodeOrder,
+          childNameFirstOrder: ri!childNameFirstOrder,
+          childNameLastOrder: ri!childNameLastOrder,
+          childRelationshipTypeCodeOrder: ri!childRelationshipTypeCodeOrder,
+          csPaymentAmtOrder: ri!csPaymentAmtOrder,
+          custodialAddress2Order: ri!custodialAddress2Order,
+          custodialAddressOrder: ri!custodialAddressOrder,
+          custodialCityOrder: ri!custodialCityOrder,
+          custodialFirstNameOrder: ri!custodialFirstNameOrder,
+          custodialLastNameOrder: ri!custodialLastNameOrder,
+          custodialStateOrder: ri!custodialStateOrder,
+          custodialZipOrder: ri!custodialZipOrder,
+          deptCaseActivityResultIDOrder: ri!deptCaseActivityResultIDOrder,
+          deptFeeTypeCodeOrder: ri!deptFeeTypeCodeOrder,
+          enforcementAgencyOrder: ri!enforcementAgencyOrder,
+          feeAmtOrder: ri!feeAmtOrder,
+          feeCodeDescOrder: ri!feeCodeDescOrder,
+          lastEnfNoOrder: ri!lastEnfNoOrder,
+          lastEnfrcmtOrder: ri!lastEnfrcmtOrder,
+          nonCustodialAddress2Order: ri!nonCustodialAddress2Order,
+          nonCustodialAddressOrder: ri!nonCustodialAddressOrder,
+          nonCustodialChildCustodialTypeCodeOrder: ri!nonCustodialChildCustodialTypeCodeOrder,
+          nonCustodialCityOrder: ri!nonCustodialCityOrder,
+          nonCustodialFirstNameOrder: ri!nonCustodialFirstNameOrder,
+          nonCustodialLastNameOrder: ri!nonCustodialLastNameOrder,
+          nonCustodialStateOrder: ri!nonCustodialStateOrder,
+          nonCustodialZipOrder: ri!nonCustodialZipOrder,
+          numberOfAccountsCSOrder: ri!numberOfAccountsCSOrder,
+          numberOfAccountsFeeOrder: ri!numberOfAccountsFeeOrder,
+          numberOfPaymentsCSOrder: ri!numberOfPaymentsCSOrder,
+          numberOfPaymentsFeeOrder: ri!numberOfPaymentsFeeOrder,
+          numberPaymentsOrder: ri!numberPaymentsOrder,
+          oagNumberOrder: ri!oagNumberOrder,
+          oldestTFOrder: ri!oldestTFOrder,
+          orderAmtOrder: ri!orderAmtOrder,
+          orderDateTSOrder: ri!orderDateTSOrder,
+          payeeFromOrder: ri!payeeFromOrder,
+          payeeNameOrder: ri!payeeNameOrder,
+          payeeNameFirstOrder: ri!payeeNameFirstOrder,
+          payeeNameLastOrder: ri!payeeNameLastOrder,
+          payeeToOrder: ri!payeeToOrder,
+          paymentAmtOrder: ri!paymentAmtOrder,
+          paymentDateTSOrder: ri!paymentDateTSOrder,
+          paymentFormRemarksOrder: ri!paymentFormRemarksOrder,
+          paymentFormTypeCodeOrder: ri!paymentFormTypeCodeOrder,
+          paymentMonthOrder: ri!paymentMonthOrder,
+          paymentRefValidationNoOrder: ri!paymentRefValidationNoOrder,
+          paymentTSOrder: ri!paymentTSOrder,
+          paymentValidationNoOrder: ri!paymentValidationNoOrder,
+          paymentYearOrder: ri!paymentYearOrder,
+          payorNameFirstOrder: ri!payorNameFirstOrder,
+          payorNameLastOrder: ri!payorNameLastOrder,
+          payorNameOrder: ri!payorNameOrder,
+          payplanFreqOrder: ri!payplanFreqOrder,
+          personIdOrder: ri!personIdOrder,
+          recordTypeCodeOrder: ri!recordTypeCodeOrder,
+          recordTypeDescOrder: ri!recordTypeDescOrder,
+          recordTypeIdOrder: ri!recordTypeIdOrder,
+          termIdOrder: ri!termIdOrder,
+          valNoOrder: ri!valNoOrder,
+          totalPaymentTF: ri!totalPaymentTF
+        )
+      )
+    )    
+  }
+)
+<end code>
+
+      if(
+        ri!reportName = cons!DRO_CSO_RPT_NAME_012_WEEKLY_DRO_CS_PAYMENT_DISTRIBUTION,
+        rule!droCSOReport012GridSection(
+          data: local!data,
+          dateAfterTS: local!dateAfterTS,
+          dateBeforeTS: local!dateBeforeTS,
+          documentName: ri!reportName,
+          searchTF: local!searchTF
+        ),
+		
+droCSOReport012GridSection
+<Begin code>
+a!localVariables(
+  local!document,
+  
+  local!allEnforcementAgencies: a!refreshVariable(
+    value: a!forEach(
+    items: index(
+      ri!data,
+      cons!DRO_CSO_TABLE_FIELD_ENFORCEMENT_AGENCY
+    ),
+    expression: tostring(
+      fv!item
+    )
+  ),
+  refreshOnReferencedVarChange: true
+  ),
+  
+  local!uniqueEnforcementAgencies: a!refreshVariable(
+    value: union(local!allEnforcementAgencies,local!allEnforcementAgencies),
+    /*rule!droCSOReturnUniqueItems(*/
+    /*items: local!allEnforcementAgencies*/
+  /*),*/
+    refreshOnReferencedVarChange: true
+  ),
+  
+  local!allStatuses: 
+  a!refreshVariable(
+    value: a!forEach(
+    items: index(
+      ri!data,
+      cons!DRO_CSO_TABLE_FIELD_ACCOUNT_STATUS
+    ),
+    expression: tostring(
+      fv!item
+    )
+  ),
+  refreshOnReferencedVarChange: true
+  ),
+  
+  local!uniqueStatuses: a!refreshVariable(
+    value:  
+      rule!droCSOReturnUniqueItems(
+        items: local!allStatuses
+      ),
+      refreshOnReferencedVarChange: true
+  ),
+  
+
+  {
+    
+    a!columnsLayout(
+      columns: {
+        rule!droCSOBackButtonSection(
+          data: ri!data,
+          searchTF: ri!searchTF,
+          dateAfterTS: ri!dateAfterTS,
+          dateBeforeTS: ri!dateBeforeTS,
+          document: local!document
+        ),
+        a!columnLayout(
+          contents: with(
+            local!from: "EXEC [dbo].[procGetCsoPmntDistData] @FrmDt = '" & tostring(
+              year(
+                ri!dateAfterTS
+              ) & "-" & month(
+                ri!dateAfterTS
+              ) & "-" & day(
+                ri!dateAfterTS
+              )
+            ) & "', @ToDt = '" & tostring(
+              year(
+                ri!dateBeforeTS
+              ) & "-" & month(
+                ri!dateBeforeTS
+              ) & "-" & day(
+                ri!dateBeforeTS
+              )
+            ) & "'",
+            a!buttonLayout(
+              secondaryButtons: a!buttonWidget_23r3(
+                label: cons!DRO_FCS_EXPORT_TO_EXCEL_BUTTON_LABEL,
+                value: true,
+                saveInto: {
+                  a!startProcess_24r3(
+                    processModel: cons!DRO_FCS_PM_REPORT_EXPORT,
+                    processParameters: {
+                      documentName: ri!documentName & " " & substitute(tostring(todate(ri!dateAfterTS)), "/", "-") & " to " & substitute(tostring(todate(ri!dateBeforeTS)), "/", "-") & " (Exported " & substitute(tostring(todate(now())), "/", "-") & ")",
+                      select: null,
+                      from: local!from,
+                      where: null,
+                      group: null,
+                      order: null
+                    },
+                    onSuccess: {
+                      a!save(
+                        local!document,
+                        fv!processInfo.pv.docId
+                      )
+                    },
+                    onError: {}
+                  )
+                },
+                confirmMessage: "Export " & ri!documentName & " to Excel?"
+              )
+            )
+          )
+        ),
+        a!columnLayout(),
+        a!columnLayout(),
+        a!columnLayout(),
+        a!columnLayout(),
+        a!columnLayout(),
+        a!columnLayout(),
+        a!columnLayout(),
+        a!columnLayout(),
+        a!columnLayout(),
+        a!columnLayout(),
+        a!columnLayout(),
+        a!columnLayout()
+      }
+    ),
+    rule!droCSODocDownloadLinkInterfaceSection(
+      document: local!document,
+      documentName: ri!documentName
+    ),
+    rule!droCSOReportingDateRangeSection(
+      reportName: ri!documentName,
+      dateAfterTS: ri!dateAfterTS,
+      dateBeforeTS: ri!dateBeforeTS
+    ),
+    a!forEach(
+      items: local!uniqueEnforcementAgencies,
+      expression: {
+        a!richTextDisplayField(
+          value: a!richTextHeader(
+            text: fv!item,
+            size: "LARGE"
+          )
+        ),
+        with(
+          local!index: wherecontains(
+            fv!item,
+            local!allEnforcementAgencies
+          ),
+          local!data: index(
+            ri!data,
+            local!index
+          ),
+          {
+            a!gridLayout(
+              headerCells: a!forEach(
+                items: {
+                  cons!DRO_CSO_FIELD_HEADER_ACCOUNT_STATUS,
+                  cons!DRO_CSO_FIELD_HEADER_TOTAL_ACCOUNTS_CS,
+                  cons!DRO_CSO_FIELD_HEADER_ACCOUNTS_PAID_CS,
+                  cons!DRO_CSO_FIELD_HEADER_NUMBER_OF_PAYMENTS_CS,
+                  cons!DRO_CSO_FIELD_HEADER_AMOUNT_PAID_CS,
+                  cons!DRO_CSO_FIELD_HEADER_ACCOUNTS_PAID_FEE,
+                  cons!DRO_CSO_FIELD_HEADER_NUMBER_OF_PAYMENTS_FEE,
+                  cons!DRO_CSO_FIELD_HEADER_AMOUNT_PAID_FEE
+                },
+                expression: a!gridLayoutHeaderCell(
+                  label: fv!item
+                )
+              ),
+              rows: append(
+                a!forEach(
+                  items: local!data,
+                  expression: a!gridRowLayout(
+                    contents: {
+                      a!textField(
+                        value: fv!item.acctStatus,
+                        readOnly: true
+                      ),
+                      a!textField(
+                        value: fv!item.totalAcctsCS,
+                        readOnly: true
+                      ),
+                      a!textField(
+                        /*value: fv!item.numOfAcctsCS,*/
+                        value: fv!item.acctsPaidCS,
+                        readOnly: true
+                      ),
+                      a!textField(
+                        value: fv!item.numOfPaymentsCS,
+                        readOnly: true
+                      ),
+                      a!textField(
+                        value: dollar(
+                          fv!item.amtPaidCS
+                        ),
+                        readOnly: true
+                      ),
+                      a!textField(
+                        value: fv!item.numOfAcctsFee,
+                        readOnly: true
+                      ),
+                      a!textField(
+                        value: fv!item.numOfPaymentsFee,
+                        readOnly: true
+                      ),
+                      a!textField(
+                        value: dollar(
+                          fv!item.amtPaidFee
+                        ),
+                        readOnly: true
+                      )
+                    }
+                  )
+                ),
+                a!gridRowLayout(
+                  contents: {
+                    a!richTextDisplayField(
+                      value: a!richTextItem(
+                        text: "Totals: ",
+                        style: "STRONG"
+                      )
+                    ),
+                    a!richTextDisplayField(
+                      value: a!richTextItem(
+                        text:  
+                        sum(
+                          local!data.totalAcctsCS
+                        ),
+                        style: "STRONG"
+                      )
+                    ),
+                    a!richTextDisplayField(
+                      value: a!richTextItem(
+                        text:sum(
+                          /*local!data.numOfAcctsCS*/
+                          local!data.acctsPaidCS
+                        ),
+                        style: "STRONG"
+                      )
+                    ),
+                    a!richTextDisplayField(
+                      value: a!richTextItem(
+                        text:sum(
+                          local!data.numOfPaymentsCS
+                        ),
+                        style: "STRONG"
+                      )
+                    ),
+                    a!richTextDisplayField(
+                      value: a!richTextItem(
+                        text: dollar(
+                          sum(
+                            local!data.amtPaidCS
+                          )
+                        ),
+                        style: "STRONG"
+                      )
+                    ),
+                    a!richTextDisplayField(
+                      value: a!richTextItem(
+                        text: sum(
+                          local!data.numOfAcctsFee
+                        ),
+                        style: "STRONG"
+                      )
+                    ),
+                    a!richTextDisplayField(
+                      value: a!richTextItem(
+                        text: sum(
+                          local!data.numOfPaymentsFee
+                        ),
+                        style: "STRONG"
+                      )
+                    ),
+                    a!richTextDisplayField(
+                      value: a!richTextItem(
+                        text: dollar(
+                          sum(
+                            local!data.amtPaidFee
+                          )
+                        ),
+                        style: "STRONG"
+                      )
+                    )
+                  }
+                )
+              )
+            )
+          }
+        )
+      }
+    ),
+    
+    
+    /* Totals Grid */
+    
+    a!richTextDisplayField(
+      value: a!richTextHeader(
+        text: "TOTALS",
+        size: "LARGE"
+      )
+    ),
+    
+    a!gridLayout(
+      label: "",
+      headerCells: a!forEach(
+        items: {
+          cons!DRO_CSO_FIELD_HEADER_ACCOUNT_STATUS,
+          cons!DRO_CSO_FIELD_HEADER_TOTAL_ACCOUNTS_CS,
+          cons!DRO_CSO_FIELD_HEADER_ACCOUNTS_PAID_CS,
+          cons!DRO_CSO_FIELD_HEADER_NUMBER_OF_PAYMENTS_CS,
+          cons!DRO_CSO_FIELD_HEADER_AMOUNT_PAID_CS,
+          cons!DRO_CSO_FIELD_HEADER_ACCOUNTS_PAID_FEE,
+          cons!DRO_CSO_FIELD_HEADER_NUMBER_OF_PAYMENTS_FEE,
+          cons!DRO_CSO_FIELD_HEADER_AMOUNT_PAID_FEE
+        },
+        expression: a!gridLayoutHeaderCell(
+          label: fv!item
+        )
+      ),
+      rows: append(
+        
+        a!forEach(
+          items: local!uniqueStatuses,
+          expression: a!gridRowLayout(
+            contents: {
+              a!textField(
+                value: fv!item,
+                readOnly: true
+              ),
+              a!textField(
+                value: sum(
+                  index(ri!data.totalAcctsCS,
+                    wherecontains(
+                      fv!item,
+                      a!forEach(
+                        items: ri!data.acctStatus,
+                        expression: tostring(fv!item)
+                      )                    
+                    ),
+                    0
+                  )
+                ),
+                readOnly: true
+              ),
+              a!textField(
+                value: sum(
+                  index(
+                    /*ri!data.numOfAcctsCS,*/
+                    ri!data.acctsPaidCS,
+                  wherecontains(
+                    fv!item,
+                    a!forEach(
+                      items: ri!data.acctStatus,
+                      expression: tostring(fv!item)
+                    )                    
+                  ),
+                  0
+                  )
+                ),
+                readOnly: true
+              ),
+              a!textField(
+                value: sum(
+                  index(ri!data.numOfPaymentsCS,
+                  wherecontains(
+                    fv!item,
+                    a!forEach(
+                      items: ri!data.acctStatus,
+                      expression: tostring(fv!item)
+                    )                    
+                  ),
+                  0
+                  )
+                ),
+                
+                readOnly: true
+              ),
+              a!textField(
+                value: dollar(sum(
+                  index(ri!data.amtPaidCS,
+                  wherecontains(
+                    fv!item,
+                    a!forEach(
+                      items: ri!data.acctStatus,
+                      expression: tostring(fv!item)
+                    )                    
+                  ),
+                  0
+                  )
+                )),
+                /*value: dollar(*/
+                  /*fv!item.amtPaidCS*/
+                /*),*/
+                readOnly: true
+              ),
+              a!textField(
+                value: sum(
+                  index(ri!data.numOfAcctsFee,
+                  wherecontains(
+                    fv!item,
+                    a!forEach(
+                      items: ri!data.acctStatus,
+                      expression: tostring(fv!item)
+                    )                    
+                  ),
+                  0
+                  )
+                ),
+                /*value: fv!item.numOfAcctsFee,*/
+                readOnly: true
+              ),
+              a!textField(
+                value: sum(
+                  index(ri!data.numOfPaymentsFee,
+                  wherecontains(
+                    fv!item,
+                    a!forEach(
+                      items: ri!data.acctStatus,
+                      expression: tostring(fv!item)
+                    )
+                  ),
+                  0
+                  )
+                ),
+                /*value: fv!item.numOfPaymentsFee,*/
+                readOnly: true
+              ),
+              a!textField(
+                value: dollar(sum(
+                  index(ri!data.amtPaidFee,
+                  wherecontains(
+                    fv!item,
+                    a!forEach(
+                      items: ri!data.acctStatus,
+                      expression: tostring(fv!item)
+                    )                    
+                  ),
+                  0
+                  )
+                )),
+                /*value: dollar(*/
+                  /*fv!item.amtPaidFee*/
+                /*),*/
+                readOnly: true
+              )
+            }
+          )
+        ),
+        a!gridRowLayout(
+          contents: {
+            a!richTextDisplayField(
+              value: a!richTextItem(
+                text: "Totals: ",
+                style: "STRONG"
+              )
+            ),
+            a!richTextDisplayField(
+              value: a!richTextItem(
+                text: sum(
+                  ri!data.totalAcctsCS
+                ),
+                style: "STRONG"
+              )
+            ),
+            a!richTextDisplayField(
+              value: a!richTextItem(
+                text: sum(
+                  /*ri!data.numOfAcctsCS*/
+                  ri!data.acctsPaidCS
+                ),
+                style: "STRONG"
+              )
+            ),
+            a!richTextDisplayField(
+              value: a!richTextItem(
+                text: sum(
+                  ri!data.numOfPaymentsCS
+                ),
+                style: "STRONG"
+              )
+            ),
+            a!richTextDisplayField(
+              value: a!richTextItem(
+                text: dollar(
+                  sum(
+                    ri!data.amtPaidCS
+                  )
+                ),
+                style: "STRONG"
+              )
+            ),
+            a!richTextDisplayField(
+              value: a!richTextItem(
+                text: sum(
+                  ri!data.numOfAcctsFee
+                ),
+                style: "STRONG"
+              )
+            ),
+            a!richTextDisplayField(
+              value: a!richTextItem(
+                text: sum(
+                  ri!data.numOfPaymentsFee
+                ),
+                style: "STRONG"
+              )
+            ),
+            a!richTextDisplayField(
+              value: a!richTextItem(
+                text: dollar(
+                  sum(
+                    ri!data.amtPaidFee
+                  )
+                ),
+                style: "STRONG"
+              )
+            )
+          }
+        )
+      )
+    )
+    /*}*/
+    /*)*/
+    /*}*/
+    /*)*/
+    
+  }
+)
+<end code>		
+droCSOSearchFieldsGenerationInterfaceSection
+<Begin code>
+load(
+  local!dateRangeLimit: if(
+    ri!dateRangeLimit < 365,
+    ri!dateRangeLimit,
+    quotient(
+      ri!dateRangeLimit,
+      365
+    )
+  ),
+  local!withinPeriodMessage: if(
+    ri!dateOnTF,
+    null,
+    " within a " & if(
+      ri!dateRangeLimit < 365,
+      tostring(
+        ri!dateRangeLimit
+      ) & " day period",
+      tostring(
+        local!dateRangeLimit
+      ) & " year period"
+    )
+  ),
+  local!yearsArray: todatasubset(
+    a!flatten(
+      a!forEach(
+        items: enumerate(
+          tointeger(
+            year(
+              today()
+            ) - 1982
+          )
+        ) + 1983,
+        expression: {
+          year: fv!item
+        }
+      )
+    ),
+    a!pagingInfo(
+      startIndex: 1,
+      batchSize: - 1,
+      sort: a!sortInfo(
+        field: "year",
+        ascending: false
+      )
+    )
+  ).data.year,
+  local!monthsArray: {
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December"
+  },
+  if(
+    or(
+      contains(
+        ri!fields,
+        cons!DRO_CSO_TABLE_FIELD_PAYMENT_YEAR
+      ),
+      contains(
+        ri!fields,
+        cons!DRO_CSO_TABLE_FIELD_PAYMENT_MONTH
+      )
+    ),
+    {
+      a!columnsLayout(
+        columns: {
+          a!columnLayout(
+            contents: {
+              a!richTextDisplayField(
+                value: a!richTextItem(
+                  text: "Please select a year and month.",
+                  style: "EMPHASIS",
+                  size: "MEDIUM"
+                )
+              )
+            }
+          )
+        }
+      ),
+      a!columnsLayout(
+        columns: {
+          a!columnLayout(
+            contents: a!dropdownField_20r2(
+              label: "Year",
+              choiceLabels: local!yearsArray,
+              choiceValues: local!yearsArray,
+              placeholderLabel: "--- Select a Year ---",
+              value: ri!year,
+              saveInto: ri!year
+            )
+          ),
+          a!columnLayout(
+            contents: {
+              a!dropdownField_20r2(
+                label: "Month",
+                disabled: isnull(
+                  ri!year
+                ),
+                choiceLabels: local!monthsArray,
+                choiceValues: enumerate(
+                  length(
+                    local!monthsArray
+                  )
+                ) + 1,
+                placeholderLabel: "--- Select Month ---",
+                value: ri!month,
+                saveInto: ri!month
+              )
+            }
+          ),
+          a!columnLayout(),
+          a!columnLayout(),
+          a!columnLayout()
+        }
+      ),
+      /*GOOD TO GO BELOW*/
+      a!buttonLayout(
+        secondaryButtons: {
+          a!buttonWidget_23r3(
+            label: "Search",
+            value: true,
+            saveInto: {
+              a!save(
+                ri!searchTF,
+                save!value
+              ),
+              a!save(
+                ri!data,
+                if(
+                  ri!reportName = cons!DRO_CSO_RPT_NAME_026_MONTHLY_DRO_CS_STATS_FOR_PAYMENTS,
+                  rule!droCSOStoredProcedureMonthlySummary(
+                    paymentFromDate: date(ri!year, ri!month, 1),
+                    paymentToDate: date(ri!year, ri!month, daysinmonth(ri!month, ri!year))
+                  )
+                  contains(
+                    ri!fields,
+                    cons!DRO_CSO_TABLE_FIELD_RECEIPT_DATE_TS
+                  ),
+                  rule!droCSOReportsFilterACHData(
+                    CSO_PAYMENT_FILE_OUTPUT_VIEW: todatasubset(
+                      rule!droCSOStoredProcedureDailyFinancialRpts(
+                        paymentDate: todate(ri!dateOnTS)
+                      ),
+                      a!pagingInfo(
+                        startIndex: 1,
+                        batchSize: - 1,
+                        sort: a!sortInfo(
+                          field: "paymentValidationNo",
+                          ascending: true
+                        )
+                      )
+                    ).data,
+                    showProcessedTF: true
+                  ),
+                  and(
+                    not(
+                      contains(
+                        ri!fields,
+                        cons!DRO_CSO_TABLE_FIELD_USER_ID
+                      )
+                    ),
+                    or(
+                      contains(
+                        ri!fields,
+                        cons!DRO_CSO_TABLE_FIELD_PAYMENT_YEAR
+                      ),
+                      contains(
+                        ri!fields,
+                        cons!DRO_CSO_TABLE_FIELD_PAYMENT_MONTH
+                      )
+                    )
+                  ),
+                  rule!droCSOQueryPaymentsAggregateRptView(
+                    fields: ri!fields,
+                    notNull: ri!isNotNull,
+                    isNull: ri!isNull,
+                    paymentYr: ri!year,
+                    paymentMth: ri!month
+                  ),
+                  or(
+                    contains(
+                      ri!fields,
+                      cons!DRO_CSO_TABLE_FIELD_ACTIVITY_YR
+                    ),
+                    contains(
+                      ri!fields,
+                      cons!DRO_CSO_TABLE_FIELD_ACTIVITY_MTH
+                    )
+                  ),
+                  rule!droCSOQueryEventStatisticsRptView(
+                    activityMth: ri!month,
+                    activityYr: ri!year
+                  ),
+                  or(
+                    contains(
+                      ri!fields,
+                      cons!DRO_CSO_TABLE_FIELD_PAYMENT_YEAR
+                    ),
+                    contains(
+                      ri!fields,
+                      cons!DRO_CSO_TABLE_FIELD_PAYMENT_MONTH
+                    )
+                  ),
+                  rule!droCSOQueryPaymentsRptView(
+                    fields: ri!fields,
+                    paymentMonth: ri!month,
+                    paymentYear: ri!year,
+                    paymentDateTS: if(
+                      and(
+                        contains(
+                          ri!periodField,
+                          cons!DRO_CSO_TABLE_FIELD_PAYMENT_TS
+                        ),
+                        ri!dateOnTF
+                      ),
+                      ri!dateOnTS,
+                      null
+                    ),
+                    paymentDateTSAfter: if(
+                      and(
+                        contains(
+                          ri!periodField,
+                          cons!DRO_CSO_TABLE_FIELD_PAYMENT_TS
+                        ),
+                        ri!dateAfterTF
+                      ),
+                      ri!dateAfterTS,
+                      null
+                    ),
+                    paymentDateTSBefore: if(
+                      and(
+                        contains(
+                          ri!periodField,
+                          cons!DRO_CSO_TABLE_FIELD_PAYMENT_TS
+                        ),
+                        ri!dateBeforeTF
+                      ),
+                      ri!dateBeforeTS,
+                      null
+                    ),
+                    paymentForm: ri!paymentForm,
+                    paymentFormCodeStartsWith: ri!paymentFormCodeStartsWith,
+                    paymentFormCodeEndsWith: ri!paymentFormCodeEndsWith,
+                    isNegative: ri!isNegative,
+                    isNotNull: ri!isNotNull,
+                    isNull: ri!isNull,
+                    deptCaseStatusCode: ri!deptCaseStatusCode,
+                    caseTypeCodeBeginsWith: ri!caseTypeCodeBeginsWith
+                  ),
+                  null
+                )
+              ),
+              a!save(
+                ri!paging,
+                a!pagingInfo(
+                  startIndex: 1,
+                  batchSize: 10,
+                  sort: {
+                    a!sortInfo(
+                    field: ri!fields[1],
+                    ascending: true
+                  ),
+                  a!sortInfo(
+                    field: ri!fields[2],
+                    ascending: true
+                  )
+                  }
+                )
+              ),
+              a!save(
+                ri!uniqueFilter1,
+                if(
+                  rule!APN_isEmpty(
+                    ri!data
+                  ),
+                  null,
+                  rule!droCSOReturnUniqueItems(
+                    items: index(
+                      ri!data,
+                      ri!allFilter1
+                    )
+                  )
+                )
+              ),
+              a!save(
+                ri!uniqueFilter2,
+                if(
+                  isnull(
+                    ri!allFilter2
+                  ),
+                  null,
+                  rule!droCSOReturnUniqueItems(
+                    items: if(
+                      rule!APN_isEmpty(
+                        ri!data
+                      ),
+                      null,
+                      index(
+                        ri!data,
+                        ri!allFilter2
+                      )
+                    )
+                  )
+                )
+              )
+            },
+            disabled: isnull(
+              ri!year
+            )
+          )
+        }
+      ),
+      if(
+        and(
+          rule!APN_isEmpty(
+            ri!data
+          ),
+          ri!searchTF
+        ),
+        rule!droCSONoCasesToReportBoxLayoutSection(
+          additionalComment: ""
+        ),
+        null
+      )
+    },
+    {
+      a!columnsLayout(
+        columns: {
+          a!columnLayout(
+            contents: {
+              a!richTextDisplayField(
+                value: a!richTextItem(
+                  text: if(
+                    and(
+                      ri!dateAfterTF,
+                      ri!dateBeforeTF
+                    ),
+                    "Please select a" & if(
+                      ri!dateOnTF,
+                      " date",
+                      if(
+                        and(
+                          and(
+                            not(
+                              isnull(
+                                ri!dateAfterTF
+                              )
+                            ),
+                            not(
+                              isnull(
+                                ri!dateBeforeTF
+                              )
+                            )
+                          ),
+                          and(
+                            ri!dateAfterTF,
+                            ri!dateBeforeTF
+                          )
+                        ),
+                        " date range",
+                        ri!dateAfterTF,
+                        " start date",
+                        ri!dateBeforeTF,
+                        "n end date",
+                        null
+                      )
+                    ) & if(
+                      isnull(
+                        ri!dateRangeLimit
+                      ),
+                      "",
+                      local!withinPeriodMessage
+                    ) & ":",
+                    ri!dateAfterTF,
+                    "Please select a start date: ",
+                    ri!dateBeforeTF,
+                    "Please select an end date: ",
+                    ""
+                  ),
+                  color: if(
+                    and(
+                      not(
+                        isnull(
+                          ri!dateRangeLimit
+                        )
+                      ),
+                      tointeger(
+                        ri!dateBeforeTS
+                      ) - tointeger(
+                        ri!dateAfterTS
+                      ) > ri!dateRangeLimit
+                    ),
+                    "NEGATIVE",
+                    null
+                  ),
+                  style: "EMPHASIS",
+                  size: "MEDIUM"
+                )
+              )
+            }
+          )
+        }
+      ),
+      a!columnsLayout(
+        columns: {
+          if(
+            ri!dateOnTF,
+            a!columnLayout(
+              contents: {
+                a!dateField(
+                  label: "Date",
+                  value: ri!dateOnTS,
+                  saveInto: {
+                    ri!dateOnTS,
+                    a!save(
+                      ri!searchTF,
+                      false
+                    ),
+                    a!save(
+                      ri!data,
+                      {}
+                    ),
+                    a!save(
+                      ri!uniqueFilter1,
+                      {}
+                    ),
+                    a!save(
+                      ri!uniqueFilter2,
+                      {}
+                    )
+                  }
+                )
+              }
+            ),
+            {}
+          ),
+          if(
+            ri!dateAfterTF,
+            a!columnLayout(
+              contents: {
+                a!dateField(
+                  label: "Start Date",
+                  value: ri!dateAfterTS,
+                  saveInto: {
+                    ri!dateAfterTS,
+                    a!save(
+                      ri!searchTF,
+                      false
+                    ),
+                    a!save(
+                      ri!data,
+                      {}
+                    ),
+                    a!save(
+                      ri!uniqueFilter1,
+                      {}
+                    ),
+                    a!save(
+                      ri!uniqueFilter2,
+                      {}
+                    )
+                  }
+                )
+              }
+            ),
+            {}
+          ),
+          if(
+            ri!dateBeforeTF,
+            a!columnLayout(
+              contents: {
+                a!dateField(
+                  label: "End Date",
+                  value: ri!dateBeforeTS,
+                  saveInto: {
+                    ri!dateBeforeTS,
+                    a!save(
+                      ri!searchTF,
+                      false
+                    ),
+                    a!save(
+                      ri!data,
+                      {}
+                    ),
+                    a!save(
+                      ri!uniqueFilter1,
+                      {}
+                    ),
+                    a!save(
+                      ri!uniqueFilter2,
+                      {}
+                    )
+                  }
+                )
+              }
+            ),
+            {}
+          ),
+          a!columnLayout(),
+          a!columnLayout()
+        }
+      ),
+      a!buttonLayout(
+        secondaryButtons: a!buttonWidget_23r3(
+          label: "Search",
+          value: true,
+          saveInto: {
+            a!save(
+              ri!searchTF,
+              save!value
+            ),
+            a!save(
+              ri!data,
+              if(
+                ri!reportName = cons!DRO_CSO_RPT_NAME_040_DAILY_CS_POSTING_REGISTER,
+                rule!droCSOStoredProcedureMonthlySummary(
+                  paymentFromDate: ri!dateOnTS,
+                  paymentToDate: ri!dateOnTS
+                ),
+                ri!reportName = cons!DRO_CSO_RPT_NAME_026_MONTHLY_DRO_CS_STATS_FOR_PAYMENTS,
+                rule!droCSOStoredProcedureMonthlySummary(
+                  paymentFromDate: date(ri!year, ri!month, 1),
+                  paymentToDate: date(ri!year, ri!month, daysinmonth(ri!month, ri!year))
+                ),
+                contains(
+                  {
+                    cons!DRO_CSO_RPT_NAME_010_CS_SDU_PASS_THRU_RECONCILIATION
+                  },
+                  ri!reportName
+                ),
+                rule!droCSOReportsFilterSDUPassThroughData(
+                  CSO_PAYMENT_FILE_OUTPUT_VIEW: todatasubset(
+                    rule!droCSOStoredProcedureDailyFinancialRpts(
+                      paymentDate: todate(ri!dateOnTS)
+                    ),
+                    a!pagingInfo(
+                      startIndex: 1,
+                      batchSize: - 1,
+                      sort: a!sortInfo(
+                        field: "paymentValidationNo",
+                        ascending: true
+                      )
+                    )
+                  ).data
+                ),
+                contains(
+                  {
+                    cons!DRO_CSO_RPT_NAME_002_DRO_CS_DAILY_DIRECT_DEPOSIT
+                  },
+                  ri!reportName
+                ),
+                rule!droCSOReportsFilterDirDeptData(
+                  CSO_PAYMENT_FILE_OUTPUT_VIEW: todatasubset(
+                    rule!droCSOStoredProcedureDailyFinancialRpts(
+                      paymentDate: todate(ri!dateOnTS)
+                    ),
+                    a!pagingInfo(
+                      startIndex: 1,
+                      batchSize: - 1,
+                      sort: a!sortInfo(
+                        field: "paymentValidationNo",
+                        ascending: true
+                      )
+                    )
+                  ).data
+                ),
+                contains(
+                  {
+                    cons!DRO_CSO_RPT_NAME_008_SDU_TRANSMITTAL_RECONCILIATION,
+                    cons!DRO_CSO_RPT_NAME_009_AG_CHILD_SUPPORT_CHECK_REGISTRY
+                  },
+                  ri!reportName
+                ),
+                rule!droCSOReportsFilterACHData(
+                  CSO_PAYMENT_FILE_OUTPUT_VIEW: todatasubset(
+                    rule!droCSOStoredProcedureDailyFinancialRpts(
+                      paymentDate: todate(ri!dateOnTS)
+                    ),
+                    a!pagingInfo(
+                      startIndex: 1,
+                      batchSize: - 1,
+                      sort: a!sortInfo(
+                        field: "paymentValidationNo",
+                        ascending: true
+                      )
+                    )
+                  ).data,
+                  showProcessedTF: true
+                ),
+                ri!reportName = cons!DRO_CSO_RPT_NAME_003_DRO_CS_CHECK_REGISTER,
+                rule!droCSOReportsFilterPOSPAYData(
+                  CSO_PAYMENT_FILE_OUTPUT_VIEW: todatasubset(
+                    rule!droCSOStoredProcedureDailyFinancialRpts(
+                      paymentDate: todate(ri!dateOnTS)
+                    ),
+                    a!pagingInfo(
+                      startIndex: 1,
+                      batchSize: - 1,
+                      sort: a!sortInfo(
+                        field: "paymentValidationNo",
+                        ascending: true
+                      )
+                    )
+                  ).data,
+                  showProcessedTF: true
+                ),
+                and(
+                  contains(
+                    ri!fields,
+                    cons!DRO_CSO_TABLE_FIELD_ACTIVITY_YR
+                  ),
+                  contains(
+                    ri!fields,
+                    cons!DRO_CSO_TABLE_FIELD_ACTIVITY_MTH
+                  )
+                ),
+                rule!droCSOStoredProcedureEventStatisticsRpt(
+                  dateAfterTS: ri!dateAfterTS,
+                  dateBeforeTS: ri!dateBeforeTS
+                ),
+                and(
+                  contains(
+                    ri!fields,
+                    cons!DRO_CSO_TABLE_FIELD_ENFORCEMENT_AGENCY
+                  ),
+                  contains(
+                    ri!fields,
+                    cons!DRO_CSO_TABLE_FIELD_ACCOUNT_STATUS
+                  )
+                ),
+                rule!droCSOStoredProcedurePaymentDistributionRpt(
+                  dateAfterTS: ri!dateAfterTS,
+                  dateBeforeTS: ri!dateBeforeTS
+                ),
+                contains(
+                  ri!fields,
+                  cons!DRO_CSO_TABLE_FIELD_CASE_ACTIVITY_RESULT_CODE
+                ),
+                rule!droCSOQueryActivitiesRptView(
+                  fields: ri!fields,
+                  paymentDateTS: if(
+                    and(
+                      or(
+                        contains(
+                          ri!periodField,
+                          cons!DRO_CSO_TABLE_FIELD_PAYMENT_TS
+                        ),
+                        contains(
+                          ri!periodField,
+                          cons!DRO_CSO_TABLE_FIELD_PAYMENT_DATE_TS
+                        )
+                      ),
+                      ri!dateOnTF
+                    ),
+                    ri!dateOnTS,
+                    null
+                  ),
+                  caseActivityResultCode: ri!caseActivityResultCode
+                ),
+                rule!droCSOQueryPaymentsRptView(
+                  fields: ri!fields,
+                  paymentMonth: ri!month,
+                  paymentYear: ri!year,
+                  paymentDateTS: if(
+                    and(
+                      contains(
+                        ri!periodField,
+                        cons!DRO_CSO_TABLE_FIELD_PAYMENT_TS
+                      ),
+                      ri!dateOnTF
+                    ),
+                    ri!dateOnTS,
+                    null
+                  ),
+                  paymentDateTSAfter: if(
+                    and(
+                      contains(
+                        ri!periodField,
+                        cons!DRO_CSO_TABLE_FIELD_PAYMENT_TS
+                      ),
+                      ri!dateAfterTF
+                    ),
+                    ri!dateAfterTS,
+                    null
+                  ),
+                  paymentDateTSBefore: if(
+                    and(
+                      contains(
+                        ri!periodField,
+                        cons!DRO_CSO_TABLE_FIELD_PAYMENT_TS
+                      ),
+                      ri!dateBeforeTF
+                    ),
+                    ri!dateBeforeTS,
+                    null
+                  ),
+                  paymentForm: ri!paymentForm,
+                  paymentFormCodeStartsWith: ri!paymentFormCodeStartsWith,
+                  paymentFormCodeEndsWith: ri!paymentFormCodeEndsWith,
+                  isNegative: ri!isNegative,
+                  isNotNull: ri!isNotNull,
+                  isNull: ri!isNull,
+                  deptCaseStatusCode: ri!deptCaseStatusCode,
+                  caseTypeCodeBeginsWith: ri!caseTypeCodeBeginsWith
+                )
+              )
+            ),
+            a!save(
+              ri!paging,
+              a!pagingInfo(
+                startIndex: 1,
+                batchSize: 10,
+                sort: a!sortInfo(
+                  field: ri!fields[1]
+                )
+              )
+            ),
+            a!save(
+              ri!uniqueFilter1,
+              if(
+                rule!APN_isEmpty(
+                  ri!data
+                ),
+                null,
+                rule!droCSOReturnUniqueItems(
+                  items: eval(
+                    "ri!data." & ri!allFilter1
+                  )
+                )
+              )
+            ),
+            a!save(
+              ri!uniqueFilter2,
+              if(
+                isnull(
+                  ri!allFilter2
+                ),
+                null,
+                rule!droCSOReturnUniqueItems(
+                  items: if(
+                    rule!APN_isEmpty(
+                      ri!data
+                    ),
+                    null,
+                    eval(
+                      "ri!data." & ri!allFilter2
+                    )
+                  )
+                )
+              )
+            )
+          },
+          disabled: or(
+            if(
+              ri!dateOnTF,
+              isnull(
+                ri!dateOnTS
+              ),
+              if(
+                and(
+                  ri!dateAfterTF,
+                  ri!dateBeforeTF
+                ),
+                or(
+                  isnull(
+                    ri!dateAfterTS
+                  ),
+                  isnull(
+                    ri!dateBeforeTS
+                  )
+                ),
+                ri!dateAfterTF,
+                isnull(
+                  ri!dateAfterTS
+                ),
+                ri!dateBeforeTF,
+                isnull(
+                  ri!dateBeforeTS
+                ),
+                {}
+              )
+            ),
+            if(
+              not(
+                isnull(
+                  ri!dateRangeLimit
+                )
+              ),
+              tointeger(
+                ri!dateBeforeTS
+              ) - tointeger(
+                ri!dateAfterTS
+              ) > ri!dateRangeLimit,
+              false
+            )
+          )
+        )
+      ),
+      if(
+        and(
+          rule!APN_isEmpty(
+            ri!data
+          ),
+          ri!searchTF
+        ),
+        rule!droCSONoCasesToReportBoxLayoutSection(
+          additionalComment: ""
+        ),
+        null
+      )
+    }
+  )
+)
+<end code>
+
+    rule!droCSODocDownloadLinkInterfaceSection(
+      document: local!document,
+      documentName: ri!documentName
+    ),
+	
+droCSODocDownloadLinkInterfaceSection
+<Begin code>
+a!richTextDisplayField(
+  value: a!richTextItem(
+    text: "Download " & ri!documentName,
+    link: a!documentDownloadLink(
+      label: "Download " & ri!documentName,
+      document: ri!document
+    )
+  ),
+  showWhen: not(
+    isnull(
+      ri!document
+    )
+  )
+)
+<end code>
+
+ documentName: ri!documentName & " " & substitute(tostring(todate(ri!dateAfterTS)), "/", "-") & " to " & substitute(tostring(todate(ri!dateBeforeTS)), "/", "-") & " (Exported " & substitute(tostring(todate(now())), "/", "-") & ")",
+
+documentName: ri!documentName & " " & substitute(tostring(todate(ri!dateAfterTS)), "/", "-") & " to " & substitute(tostring(todate(ri!dateBeforeTS)), "/", "-") & "",
